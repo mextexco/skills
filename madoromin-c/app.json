@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "まどろみん C",
+    "slug": "madoromin-c",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.mextexco.madorominc",
+      "infoPlist": {
+        "NSCalendarsFullAccessUsageDescription": "予定から起床リミットを逆算するために使う",
+        "NSMotionUsageDescription": "寝返りや枕をポンポン叩く動きを検知するために使う"
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.mextexco.madorominc",
+      "permissions": [
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.USE_EXACT_ALARM"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "寝息や声を端末内で聞き取り、夜通しアプリを動かすために使う。録音は保存せず朝に破棄する",
+          "enableBackgroundRecording": true,
+          "enableBackgroundPlayback": true
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "予定から起床リミットを逆算するために使う"
+        }
+      ],
+      "expo-notifications"
+    ],
+    "backgroundColor": "#061a0c"
+  }
+}
