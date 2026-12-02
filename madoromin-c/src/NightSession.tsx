@@ -19,6 +19,7 @@ const NIGHT_RECORDING = {
 };
 
 const FALLBACK_AFTER_HARD_MS = 10 * 60_000;
+const TICK_MS = 15_000;
 
 export function NightSession({ plan, onFinish }: { plan: WakePlan; onFinish: () => void }) {
   const recorder = useAudioRecorder(NIGHT_RECORDING);
@@ -44,15 +45,34 @@ export function NightSession({ plan, onFinish }: { plan: WakePlan; onFinish: () 
     const dispatch = (e: AgentEvent) => {
       if (!alive) return;
       const r = step(agent.current, e);
+      if (e.type !== 'tick' || r.actions.length || r.state.phase !== agent.current.phase) {
+        console.log(`[madoromin] ${e.type} phase=${r.state.phase} actions=${r.actions.map((a) => a.type).join(',')}`);
+      }
+      if (r.state.phase === 'waking' && agent.current.phase !== 'waking') D.brightenForWake();
+      if (r.state.phase === 'sleeping' && agent.current.phase === 'waking') D.enterNightScreen();
       agent.current = r.state;
       setPhase(r.state.phase);
       if (e.type !== 'tick') setLastEvent(e.type);
       run(r.actions);
     };
 
+    // tick はセンサー受信(10Hz)とタイマーの両方から出す(どちらかが止まっても動くように)。
+    let lastTick = 0;
+    let lastBeat = 0;
+    const tick = (now: number) => {
+      if (now - lastTick < TICK_MS) return;
+      lastTick = now;
+      if (now - lastBeat >= 60_000) {
+        lastBeat = now;
+        console.log('[madoromin] heartbeat');
+      }
+      dispatch({ type: 'tick', now });
+    };
+
     const finish = async () => {
       alive = false;
       await D.cancelFallback();
+      D.leaveNightScreen();
       try {
         await recorder.stop();
         if (recorder.uri) new File(recorder.uri).delete();
@@ -61,6 +81,8 @@ export function NightSession({ plan, onFinish }: { plan: WakePlan; onFinish: () 
     };
 
     (async () => {
+      // Android は裏に回るとセンサーとタイマーが止まるため、画面を消さずに前面で待機する
+      await D.enterNightScreen();
       await D.configureNightAudio();
       await recorder.prepareToRecordAsync();
       recorder.record();
@@ -69,8 +91,9 @@ export function NightSession({ plan, onFinish }: { plan: WakePlan; onFinish: () 
 
     const unsub = D.subscribeMotion((s) => {
       for (const ev of detector.push(s)) dispatch({ type: ev.type, now: ev.t });
+      tick(s.t);
     });
-    const timer = setInterval(() => dispatch({ type: 'tick', now: Date.now() }), 15_000);
+    const timer = setInterval(() => tick(Date.now()), TICK_MS);
 
     awakeRef.current = () => dispatch({ type: 'awake', now: Date.now() });
 
@@ -80,6 +103,7 @@ export function NightSession({ plan, onFinish }: { plan: WakePlan; onFinish: () 
       clearInterval(timer);
       D.hush();
       D.alarmOff();
+      D.leaveNightScreen();
     };
   }, []);
 
@@ -88,7 +112,7 @@ export function NightSession({ plan, onFinish }: { plan: WakePlan; onFinish: () 
   return (
     <View style={[styles.root, bright && styles.bright]}>
       <Text style={styles.hint}>
-        {phase === 'sleeping' ? 'おやすみ中。枕をポンポンで「静かに」/「あと少し」' : 'おはよう'}
+        {phase === 'sleeping' ? 'おやすみ中。画面は消さずに伏せて置いてね' : 'おはよう'}
       </Text>
       {__DEV__ && <Text style={styles.debug}>{`phase: ${phase} / last: ${lastEvent}`}</Text>}
       <Pressable

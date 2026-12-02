@@ -5,6 +5,8 @@ import { Accelerometer } from 'expo-sensors';
 import * as Speech from 'expo-speech';
 import * as Calendar from 'expo-calendar';
 import * as Notifications from 'expo-notifications';
+import * as Brightness from 'expo-brightness';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { createAudioPlayer, setAudioModeAsync, requestRecordingPermissionsAsync, type AudioPlayer } from 'expo-audio';
 import type { CalendarEvent } from '../core/wakePlan';
 import type { Sample } from '../core/motion';
@@ -116,4 +118,32 @@ export async function upcomingEvents(now: Date): Promise<CalendarEvent[]> {
     start: new Date(e.startDate),
     allDay: !!e.allDay,
   }));
+}
+
+// ---------- 夜の画面 ----------
+// Android は裏に回るとセンサーとタイマーが止まるため、夜の間はアプリを前面に置いたまま
+// 画面を点けっぱなしにする。画面は真っ黒・最低輝度(有機 EL なのでほぼ光らない)。
+let savedBrightness: number | null = null;
+
+export async function enterNightScreen() {
+  await activateKeepAwakeAsync('night');
+  try {
+    savedBrightness = await Brightness.getBrightnessAsync();
+    await Brightness.setBrightnessAsync(0);
+  } catch {}
+}
+
+export async function leaveNightScreen() {
+  deactivateKeepAwake('night');
+  try {
+    if (Platform.OS === 'android') await Brightness.restoreSystemBrightnessAsync();
+    else if (savedBrightness !== null) await Brightness.setBrightnessAsync(savedBrightness);
+  } catch {}
+}
+
+/** 起こすときは画面を少し明るくする */
+export async function brightenForWake() {
+  try {
+    await Brightness.setBrightnessAsync(0.3);
+  } catch {}
 }

@@ -1,0 +1,42 @@
+diff --git a/node_modules/expo-speech/android/src/main/java/expo/modules/speech/SpeechModule.kt b/node_modules/expo-speech/android/src/main/java/expo/modules/speech/SpeechModule.kt
+index af958a5..77741a9 100644
+--- a/node_modules/expo-speech/android/src/main/java/expo/modules/speech/SpeechModule.kt
++++ b/node_modules/expo-speech/android/src/main/java/expo/modules/speech/SpeechModule.kt
+@@ -38,8 +38,10 @@ class SpeechModule : Module() {
+       TextToSpeech.getMaxSpeechInputLength()
+     }
+ 
++    // madoromin-c patch: 画面(Activity)が作り直されても TTS を使い続けるため、shutdown せず停止だけにする。
++    // 元の実装では shutdown 後に lazy な TTS が再生成されず、以降の読み上げがすべて失敗していた。
+     OnActivityDestroys {
+-      textToSpeech.shutdown()
++      _textToSpeech?.stop()
+     }
+ 
+     AsyncFunction<Boolean>("isSpeaking") {
+@@ -150,8 +152,14 @@ class SpeechModule : Module() {
+ 
+   // TextToSpeech object related code
+ 
+-  private val textToSpeech: TextToSpeech by lazy {
+-    val newTtsInstance = TextToSpeech(appContext.reactContext) { status: Int ->
++  // madoromin-c patch: 画面(Activity)ではなくアプリ全体の Context で TTS に接続する。
++  // Activity の Context だと、画面が作り直された時点で接続が切れ、以降の読み上げがすべて失敗していた。
++  private val textToSpeech: TextToSpeech
++    get() = synchronized(this) { _textToSpeech ?: createTextToSpeech() }
++
++  private fun createTextToSpeech(): TextToSpeech {
++    val ctx = appContext.reactContext?.applicationContext ?: appContext.reactContext
++    val newTtsInstance = TextToSpeech(ctx) { status: Int ->
+       if (status == TextToSpeech.SUCCESS) {
+         // synchronize because in some cases this runs on another thread and _textToSpeech is null
+         synchronized(this@SpeechModule) {
+@@ -199,7 +207,7 @@ class SpeechModule : Module() {
+       }
+     }
+     _textToSpeech = newTtsInstance
+-    newTtsInstance
++    return newTtsInstance
+   }
+ 
+   // Helpers

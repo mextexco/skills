@@ -53,10 +53,10 @@ export default function App() {
     refresh(next);
   };
 
-  // 動作確認用: 3 分後に起こし始め、リミットは 6 分後
+  // 動作確認用: 30 秒後に起こし始め、リミットは 4 分後(スヌーズも試せる)
   const quickTest = () => {
     const now = Date.now();
-    setNight({ toldLimit: new Date(now + 3 * 60_000), hardLimit: new Date(now + 6 * 60_000), anchor: null });
+    setNight({ toldLimit: new Date(now + 30_000), hardLimit: new Date(now + 4 * 60_000), anchor: null });
   };
 
   if (night) {
@@ -106,11 +106,11 @@ export default function App() {
         <Text style={styles.primaryText}>おやすみ</Text>
       </Pressable>
       <Pressable style={styles.secondary} onPress={quickTest}>
-        <Text style={styles.secondaryText}>3分後に起こすテスト</Text>
+        <Text style={styles.secondaryText}>30秒後に起こすテスト</Text>
       </Pressable>
 
       <Text style={styles.help}>
-        スマホは枕元か布団の上に置く。画面を伏せて充電しながら使う。{'\n'}
+        スマホは枕元か布団の上に置き、充電しながら画面を伏せる。電源ボタンで画面を消さないこと(真っ黒な画面のまま待機する)。{'\n'}
         ・もぞもぞ動く → 「あと何分寝ていいか」を小声で伝える{'\n'}
         ・枕をポンポン → 静かにする/起こし始めた後なら少し延長{'\n'}
         ・起きたら「起きた」を長押し
