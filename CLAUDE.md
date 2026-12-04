@@ -66,3 +66,9 @@ UI作業時は `~/design.md/design.md` を参照（Warp Future Emerald V3: 背�
 - 用途の1行説明、配信元、アクセスURL、停止方法（Ctrl+C）
 - stdoutはline buffering/flushを忘れない
 - 参考実装: `~/kani/serve.py`
+<!-- memmy:start v=1 -->
+# Memmy Memory
+
+The `memmy-memory` skill is installed at `skills/memmy-memory/SKILL.md`.
+Use that skill when prior memory may be relevant to the current request.
+<!-- memmy:end v=1 -->
